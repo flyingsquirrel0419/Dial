@@ -60,7 +60,7 @@ enum InnerTube {
     }
 
     static func request(_ body: [String: Any], client: Client, path: String) async throws -> Data {
-        var url = URL(string: "https://music.youtube.com/youtubei/v1/\(path)?prettyPrint=false")!
+        let url = URL(string: "https://music.youtube.com/youtubei/v1/\(path)?prettyPrint=false")!
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -173,7 +173,8 @@ enum InnerTube {
 
     static func thumbURL(_ renderer: [String: Any]?) -> URL? {
         guard let renderer,
-              let sources = renderer["thumbnail"]?["thumbnails"] as? [[String: Any]] else { return nil }
+              let thumb = renderer["thumbnail"] as? [String: Any],
+              let sources = thumb["thumbnails"] as? [[String: Any]] else { return nil }
         let best = sources.max { ($0["width"] as? Int ?? 0) < ($1["width"] as? Int ?? 0) }
         guard let urlText = best?["url"] as? String else { return nil }
         return URL(string: urlText.replacingOccurrences(of: "http://", with: "https://"))

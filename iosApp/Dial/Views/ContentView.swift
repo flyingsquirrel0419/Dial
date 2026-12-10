@@ -131,9 +131,20 @@ struct PlayerBar: View {
             if let track = player.currentTrack {
                 HStack(spacing: 12) {
                     if let url = track.thumbnail {
-                        AsyncImage(url: url) { $0.resizable().scaledToFill() }
-                            .frame(width: 44, height: 44)
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                        AsyncImage(url: url) { phase in
+                            switch phase {
+                            case .success(let image):
+                                image.resizable().scaledToFill()
+                            case .empty:
+                                Rectangle().fill(.quaternary)
+                            case .failure:
+                                Rectangle().fill(.quaternary)
+                            @unknown default:
+                                Rectangle().fill(.quaternary)
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(track.title).lineLimit(1).font(.subheadline.weight(.medium))

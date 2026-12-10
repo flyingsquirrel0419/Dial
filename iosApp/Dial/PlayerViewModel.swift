@@ -191,9 +191,11 @@ final class PlayerViewModel: NSObject, ObservableObject {
                     if let (data, _) = try? await URLSession.shared.data(from: url),
                        let image = UIImage(data: data) {
                         await MainActor.run {
-                            MPNowPlayingInfoCenter.default().nowPlayingInfo?
-                                [MPMediaItemPropertyArtwork] =
-                                MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                            if var info = MPNowPlayingInfoCenter.default().nowPlayingInfo {
+                                info[MPMediaItemPropertyArtwork] =
+                                    MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                                MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+                            }
                         }
                     }
                 }
