@@ -1,0 +1,64 @@
+name: iOS unsigned IPA
+
+on:
+  push:
+    branches: [main, ios-port]
+    paths: ["iosApp/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        working-directory: iosApp
+        run: xcodegen generate
+
+      - name: Build archive (unsigned)
+        working-directory: iosApp
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project Dial-iOS.xcodeproj \
+            -scheme Dial \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath build/Dial.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Package unsigned IPA
+        working-directory: iosApp
+        run: |
+          set -euo pipefail
+          APP="build/Dial.xcarchive/Products/Applications/Dial.app"
+          test -d "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry Dial-unsigned.ipa Payload
+          rm -rf Payload
+          unzip -l Dial-unsigned.ipa | head -20
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dial-unsigned-ipa
+          path: iosApp/Dial-unsigned.ipa
+          if-no-files-found: error
+
+      - name: Upload xcarchive (for signing later)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Dial-xcarchive
+          path: iosApp/build/Dial.xcarchive
